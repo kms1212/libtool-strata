@@ -1534,8 +1534,17 @@ _LT_DECL([], [AR], [1], [The archiver])
 # higher priority because that's what people were doing historically (setting
 # ARFLAGS for automake and AR_FLAGS for libtool).  FIXME: Make the AR_FLAGS
 # variable obsoleted/removed.
-
-test ${AR_FLAGS+y} || AR_FLAGS=${ARFLAGS-cr}
+case $host_os in
+  folios* | strata-folios*)
+    AR='$LD -r -o'
+    AR_FLAGS=""
+    ARFLAGS=""
+    lt_cv_ar_at_file=no
+    ;;
+  *)
+    test ${AR_FLAGS+y} || AR_FLAGS=${ARFLAGS-cr}
+    ;;
+esac
 lt_ar_flags=$AR_FLAGS
 _LT_DECL([], [lt_ar_flags], [0], [Flags to create an archive (by configure)])
 
@@ -1544,23 +1553,25 @@ _LT_DECL([], [lt_ar_flags], [0], [Flags to create an archive (by configure)])
 _LT_DECL([], [AR_FLAGS], [\@S|@{ARFLAGS-"\@S|@lt_ar_flags"}],
          [Flags to create an archive])
 
-AC_CACHE_CHECK([for archiver @FILE support], [lt_cv_ar_at_file],
-  [lt_cv_ar_at_file=no
-   AC_COMPILE_IFELSE([AC_LANG_PROGRAM],
-     [echo conftest.$ac_objext > conftest.lst
-      lt_ar_try='$AR $AR_FLAGS libconftest.a @conftest.lst >&AS_MESSAGE_LOG_FD'
-      AC_TRY_EVAL([lt_ar_try])
-      if test 0 -eq "$ac_status"; then
-	# Ensure the archiver fails upon bogus file names.
-	rm -f conftest.$ac_objext libconftest.a
-	AC_TRY_EVAL([lt_ar_try])
-	if test 0 -ne "$ac_status"; then
-          lt_cv_ar_at_file=@
+if test "x$lt_cv_ar_at_file" = "x"; then
+  AC_CACHE_CHECK([for archiver @FILE support], [lt_cv_ar_at_file],
+    [lt_cv_ar_at_file=no
+    AC_COMPILE_IFELSE([AC_LANG_PROGRAM],
+      [echo conftest.$ac_objext > conftest.lst
+        lt_ar_try='$AR $AR_FLAGS libconftest.a @conftest.lst >&AS_MESSAGE_LOG_FD'
+        AC_TRY_EVAL([lt_ar_try])
+        if test 0 -eq "$ac_status"; then
+    # Ensure the archiver fails upon bogus file names.
+    rm -f conftest.$ac_objext libconftest.a
+    AC_TRY_EVAL([lt_ar_try])
+    if test 0 -ne "$ac_status"; then
+            lt_cv_ar_at_file=@
+          fi
         fi
-      fi
-      rm -f conftest.* libconftest.a
-     ])
-  ])
+        rm -f conftest.* libconftest.a
+      ])
+    ])
+fi
 
 if test no = "$lt_cv_ar_at_file"; then
   archiver_list_spec=
@@ -1587,14 +1598,24 @@ _LT_DECL([], [RANLIB], [1],
     [Commands used to install an old-style archive])
 
 # Determine commands to create old-style static archives.
-old_archive_cmds='$AR $AR_FLAGS $oldlib$oldobjs'
-old_postinstall_cmds='chmod 644 $oldlib'
-old_postuninstall_cmds=
+case $host_os in
+  folios* | strata-folios*)
+    old_archive_cmds='$LD -r -o $oldlib $oldobjs'
+    old_postinstall_cmds='chmod 644 $oldlib'
+    old_postuninstall_cmds=
+    RANLIB=:
+    ;;
+  *)
+    old_archive_cmds='$AR $AR_FLAGS $oldlib$oldobjs'
+    old_postinstall_cmds='chmod 644 $oldlib'
+    old_postuninstall_cmds=
 
-if test -n "$RANLIB"; then
-  old_archive_cmds="$old_archive_cmds~\$RANLIB \$tool_oldlib"
-  old_postinstall_cmds="$old_postinstall_cmds~\$RANLIB \$tool_oldlib"
-fi
+    if test -n "$RANLIB"; then
+      old_archive_cmds="$old_archive_cmds~\$RANLIB \$tool_oldlib"
+      old_postinstall_cmds="$old_postinstall_cmds~\$RANLIB \$tool_oldlib"
+    fi
+    ;;
+esac
 
 case $host_os in
   darwin*)
@@ -2718,6 +2739,24 @@ dgux*)
   shlibpath_var=LD_LIBRARY_PATH
   ;;
 
+folios* | strata*-folios*)
+  version_type=linux # correct to gnu/linux during the next big refactor
+  need_lib_prefix=no
+  need_version=no
+  shrext_cmds='`test .$module = .yes && echo .mod || echo .dl`'
+  dynamic_linker="foliOS runtime linker"
+  library_names_spec='$libname$shared_ext'
+  soname_spec='$libname$shared_ext'
+  shlibpath_var=LD_LIBRARY_PATH
+  shlibpath_overrides_runpath=yes
+  link_all_deplibs=no
+  hardcode_action=immediate
+  hardcode_direct=no
+  hardcode_into_libs=no
+  _LT_TAGVAR(hardcode_libdir_flag_spec, $1)=''
+  _LT_TAGVAR(hardcode_libdir_separator, $1)=''
+  ;;
+
 freebsd* | dragonfly* | midnightbsd*)
   # DragonFly does not have aout.  When/if they implement a new
   # versioning mechanism, adjust this.
@@ -3506,6 +3545,9 @@ case $host_os in
       reload_cmds='$LD$reload_flag -o $output$reload_objs'
     fi
     ;;
+  folios*)
+    reload_cmds='$LD -r -o $output$reload_objs'
+    ;;
 esac
 _LT_TAGDECL([], [reload_flag], [1], [How to create reloadable object files])dnl
 _LT_TAGDECL([], [reload_cmds], [2])dnl
@@ -3613,6 +3655,10 @@ cegcc*)
   ;;
 
 darwin* | rhapsody*)
+  lt_cv_deplibs_check_method=pass_all
+  ;;
+
+folios* | strata*-folios*)
   lt_cv_deplibs_check_method=pass_all
   ;;
 
@@ -5279,6 +5325,23 @@ _LT_EOF
       fi
       ;;
 
+    folios* | strata*-folios*)
+      libext=sl
+      shrext_cmds='`test .$module = .yes && echo .mod || echo .dl`'
+      _LT_TAGVAR(archive_cmds, $1)='$CC -shared $pic_flag $libobjs $deplibs $compiler_flags $wl-soname $wl$soname -o $lib'
+      if test yes = "$supports_anon_versioning"; then
+        _LT_TAGVAR(archive_expsym_cmds, $1)='$CC -shared $pic_flag $libobjs $deplibs $compiler_flags $wl-soname $wl$soname $wl-version-script $wl$export_symbols -o $lib'
+      fi
+      _LT_TAGVAR(hardcode_libdir_flag_spec, $1)='$wl-rpath $wl$libdir'
+      _LT_TAGVAR(hardcode_direct, $1)=yes
+      _LT_TAGVAR(hardcode_minus_L, $1)=no
+      _LT_TAGVAR(link_all_deplibs, $1)=no
+      _LT_TAGVAR(old_archive_cmds, $1)='$LD -r -o $oldlib $oldobjs'
+      _LT_TAGVAR(extract_expsyms_cmds, $1)="true"
+      _LT_TAGVAR(reload_cmds, $1)="$ld -r -o $output$reload_objs"
+	    _LT_TAGVAR(archive_cmds_need_lc, $1)=yes
+      ;;
+
     haiku*)
       _LT_TAGVAR(archive_cmds, $1)='$CC -shared $libobjs $deplibs $compiler_flags $wl-soname $wl$soname -o $lib'
       _LT_TAGVAR(link_all_deplibs, $1)=no
@@ -5789,6 +5852,21 @@ _LT_EOF
       _LT_TAGVAR(archive_cmds, $1)='$LD -G -h $soname -o $lib $libobjs $deplibs $linker_flags'
       _LT_TAGVAR(hardcode_libdir_flag_spec, $1)='-L$libdir'
       _LT_TAGVAR(hardcode_shlibpath_var, $1)=no
+      ;;
+
+    folios* | strata*-folios*)
+      libext=sl
+      shrext_cmds='`test .$module = .yes && echo .mod || echo .dl`'
+      _LT_TAGVAR(archive_cmds, $1)='$CC -shared $pic_flag $libobjs $deplibs $compiler_flags $wl-soname $wl$soname -o $lib'
+      _LT_TAGVAR(archive_expsym_cmds, $1)='$CC -shared $pic_flag $libobjs $deplibs $compiler_flags $wl-soname $wl$soname $wl-version-script $wl$export_symbols -o $lib'
+      _LT_TAGVAR(hardcode_libdir_flag_spec, $1)='$wl-rpath $wl$libdir'
+      _LT_TAGVAR(hardcode_direct, $1)=yes
+      _LT_TAGVAR(hardcode_minus_L, $1)=no
+      _LT_TAGVAR(link_all_deplibs, $1)=no
+      _LT_TAGVAR(old_archive_cmds, $1)='$LD -r -o $oldlib $oldobjs'
+      _LT_TAGVAR(extract_expsyms_cmds, $1)="true"
+      _LT_TAGVAR(reload_cmds, $1)="$ld -r -o $output$reload_objs"
+	    _LT_TAGVAR(archive_cmds_need_lc, $1)=yes
       ;;
 
     # FreeBSD 2.2.[012] allows us to include c++rt0.o to get C++ constructor
@@ -6918,6 +6996,23 @@ if test yes != "$_lt_caught_CXX_error"; then
 	    _LT_TAGVAR(ld_shlibs, $1)=no
 	    ;;
         esac
+        ;;
+
+      folios* | strata*-folios*)
+        libext=sl
+        shrext_cmds='`test .$module = .yes && echo .mod || echo .dl`'
+        _LT_TAGVAR(archive_cmds, $1)='$CC -shared $pic_flag $libobjs $deplibs $compiler_flags $wl-soname $wl$soname -o $lib'
+        if test yes = "$supports_anon_versioning"; then
+          _LT_TAGVAR(archive_expsym_cmds, $1)='$CC -shared $pic_flag $libobjs $deplibs $compiler_flags $wl-soname $wl$soname $wl-version-script $wl$export_symbols -o $lib'
+        fi
+        _LT_TAGVAR(hardcode_libdir_flag_spec, $1)='$wl-rpath $wl$libdir'
+        _LT_TAGVAR(hardcode_direct, $1)=yes
+        _LT_TAGVAR(hardcode_minus_L, $1)=no
+        _LT_TAGVAR(link_all_deplibs, $1)=no
+	      _LT_TAGVAR(old_archive_cmds, $1)='$LD -r -o $oldlib $oldobjs'
+        _LT_TAGVAR(extract_expsyms_cmds, $1)="true"
+        _LT_TAGVAR(reload_cmds, $1)="$ld -r -o $output$reload_objs"
+        _LT_TAGVAR(archive_cmds_need_lc, $1)=yes
         ;;
 
       freebsd2.*)
